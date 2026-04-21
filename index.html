@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blow the Candles 🎂</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  background: radial-gradient(circle at top, #1a1a2e, #0f3460);
+  color: white;
+  text-align: center;
+  overflow: hidden;
+}
+
+.container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+#cakeWrapper {
+  position: relative;
+  width: 320px;
+  height: 320px;
+}
+
+canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* 💌 Card */
+.card {
+  display: none;
+  max-width: 420px;
+  padding: 25px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(15px);
+  animation: fadeIn 1.2s ease forwards;
+}
+
+@keyframes fadeIn {
+  from {opacity:0; transform:translateY(30px);}
+  to {opacity:1; transform:translateY(0);}
+}
+
+/* 🎯 Buttons */
+.nav-buttons {
+  margin-top: 25px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.icon-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards;
+}
+
+.icon-btn:nth-child(1) { animation-delay: 0.2s; }
+.icon-btn:nth-child(2) { animation-delay: 0.3s; }
+
+.icon-btn svg {
+  width: 24px;
+  height: 24px;
+  stroke: white;
+  stroke-width: 2;
+  fill: none;
+  transition: transform 0.25s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(255,255,255,0.2);
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 8px 20px rgba(255,255,255,0.15);
+}
+
+#prevBtn:hover svg {
+  transform: translateX(-3px) scale(1.2);
+}
+
+#nextBtn:hover svg {
+  transform: translateX(3px) scale(1.2);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.icon-btn:disabled:hover {
+  transform: none;
+  background: rgba(255,255,255,0.08);
+}
+
+@keyframes fadeUp {
+  from {opacity:0; transform:translateY(15px);}
+  to {opacity:1; transform:translateY(0);}
+}
+
+/* 🎯 Fallback button */
+#fallbackBtn {
+  margin-top: 15px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: #ff4da6;
+  color: white;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>22 ON 22… 🎂</h2>
+
+<div id="cakeWrapper">
+<svg width="320" height="320">
+  <ellipse cx="160" cy="250" rx="110" ry="30" fill="#ffb6c1"/>
+  <rect x="80" y="150" width="160" height="80" rx="20" fill="#ffc0cb"/>
+  <rect x="100" y="110" width="120" height="60" rx="20" fill="#ffd6e0"/>
+</svg>
+
+<canvas id="flameCanvas" width="320" height="320"></canvas>
+<canvas id="confettiCanvas" width="320" height="320"></canvas>
+</div>
+
+<h3 id="fallbackBtn" onclick="manualBlow()" disabled>Blow the candles</h3>
+
+<div class="card" id="card">
+  <p id="message"></p>
+
+  <div class="nav-buttons">
+    <button id="prevBtn" class="icon-btn" onclick="prevMessage()" aria-label="Previous">
+      <svg viewBox="0 0 24 24">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </button>
+
+    <button id="nextBtn" class="icon-btn" onclick="nextMessage()" aria-label="Next">
+      <svg viewBox="0 0 24 24">
+        <path d="M9 6l6 6-6 6"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+</div>
+
+<script>
+// 🎂 Candle setup
+let candles = [];
+for (let i = 0; i < 22; i++) {
+  candles.push({
+    x: 90 + (i % 11) * 12,
+    y: i < 11 ? 120 : 140,
+    alive: true,
+    intensity: 1
+  });
+}
+
+// 🔥 Flame system
+const canvas = document.getElementById("flameCanvas");
+const ctx = canvas.getContext("2d");
+
+let wind = 0;
+
+function drawFlames() {
+  ctx.clearRect(0,0,320,320);
+
+  candles.forEach(c => {
+    if (!c.alive) return;
+
+    ctx.beginPath();
+    let size = 5 + Math.random()*4 * c.intensity;
+
+    ctx.fillStyle = `rgba(255, ${150 + Math.random()*100}, 0, 0.9)`;
+    ctx.ellipse(
+      c.x + wind * 5,
+      c.y - 5,
+      size,
+      size * 1.5,
+      wind * 0.3,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  });
+
+  requestAnimationFrame(drawFlames);
+}
+drawFlames();
+
+// 💨 Mic detection
+async function initMic() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const audioCtx = new AudioContext();
+    const mic = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+
+    mic.connect(analyser);
+
+    const data = new Uint8Array(analyser.fftSize);
+    let avg = 0;
+
+    function detect() {
+      analyser.getByteTimeDomainData(data);
+
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        sum += Math.abs(data[i] - 128);
+      }
+
+      let volume = sum / data.length;
+      avg = avg * 0.9 + volume * 0.1;
+      let delta = volume - avg;
+
+      wind = delta / 20;
+
+      candles.forEach(c => {
+        if (c.alive) {
+          c.intensity = Math.max(0.2, 1 - delta/30);
+        }
+      });
+
+      if (delta > 10) {
+        let alive = candles.filter(c => c.alive);
+        if (alive.length > 0) {
+          alive[Math.floor(Math.random()*alive.length)].alive = false;
+        }
+      }
+
+      if (candles.every(c => !c.alive)) {
+        triggerReveal();
+        return;
+      }
+
+      requestAnimationFrame(detect);
+    }
+
+    detect();
+
+  } catch (e) {}
+}
+
+// 🎉 Confetti
+const confettiCanvas = document.getElementById("confettiCanvas");
+const confettiCtx = confettiCanvas.getContext("2d");
+let confetti = [];
+
+function createConfetti() {
+  for (let i = 0; i < 100; i++) {
+    confetti.push({
+      x: Math.random()*320,
+      y: Math.random()*320,
+      dy: Math.random()*3 + 2,
+      size: Math.random()*5 + 2
+    });
+  }
+}
+
+function drawConfetti() {
+  confettiCtx.clearRect(0,0,320,320);
+  confetti.forEach(p => {
+    confettiCtx.fillRect(p.x, p.y, p.size, p.size);
+    p.y += p.dy;
+  });
+  requestAnimationFrame(drawConfetti);
+}
+
+// 💌 Reveal
+function triggerReveal() {
+  createConfetti();
+  drawConfetti();
+
+  setTimeout(() => {
+    document.getElementById("cakeWrapper").remove();
+    document.getElementById("fallbackBtn").remove();
+
+    document.getElementById("card").style.display = "block";
+
+    typeMessage();
+    updateButtons();
+  }, 1500);
+}
+
+// 💌 Messages
+const messages = [
+"Mansurah. Being 22 on 22.",
+"I don't want to wish you happy birthday. I want to be the reason the day aches when it's over.",
+"Adejoke, you are 22 today, and I am 0. Because every year of you will now reset the count of me.",
+"I came to desire you and stayed to be ruined by you. Call it collapse, call it worship, I call it home.",
+"I don't carry a heart anymore; I carry your fingerprints. Check my chest and you'll find your initials in the scar tissue.",
+"Twenty-two candles, and still you are the only fire I refuse to put out. Let me burn. Let me prove that some things are worth the ash.",
+"I used to think eternity was a long time. Then you laughed once, and I understood: it's just the space between your breaths.",
+"If I am asked what I did with my life, what was the most dangerous I have given myself, I will open my hands and show your shadow.",
+"You are not a twin soul. You are the storm that has proven I was never whole until I was wrecked.",
+"I want to memorize you the way priests memorize scriptures: on my knees, in the dark, trembling, undeserving, certain.",
+"Your 21 was the last year I lived without knowing. That skin can be a country and I would defect for citizenship.",
+"At 22, Mansurah, you are not older. You are deeper. And I have been drowning gratefully since the day you learned my name.",
+"Let the world bring you gifts. I brought you a war: me, surrendered, bannerless, yours.",
+"I don't want to grow old with you. I want to wear out against you until there's nothing left but dust and the shape of your mouth.",
+"Keep this. When you are 42 and the box smells like cedar and time, open it. I will still be here — ruined, ruined — and still asking for more.",
+"Yours — skin, sin, and everything in between, Daddy."
+];
+
+let index = 0;
+
+function typeMessage() {
+  let text = messages[index];
+  let i = 0;
+  let el = document.getElementById("message");
+  el.innerHTML = "";
+
+  function typing() {
+    if (i < text.length) {
+      el.innerHTML += text.charAt(i);
+      i++;
+      setTimeout(typing, 30);
+    }
+  }
+  typing();
+}
+
+function updateButtons() {
+  document.getElementById("prevBtn").disabled = index === 0;
+  document.getElementById("nextBtn").disabled = index === messages.length - 1;
+}
+
+function nextMessage() {
+  if (index < messages.length - 1) {
+    index++;
+    typeMessage();
+    updateButtons();
+  }
+}
+
+function prevMessage() {
+  if (index > 0) {
+    index--;
+    typeMessage();
+    updateButtons();
+  }
+}
+
+// 👆 Swipe fallback
+let startY = 0;
+document.addEventListener("touchstart", e => startY = e.touches[0].clientY);
+document.addEventListener("touchend", e => {
+  if (startY - e.changedTouches[0].clientY > 50) {
+    candles.forEach(c => c.alive = false);
+    triggerReveal();
+  }
+});
+
+function manualBlow() {
+  candles.forEach(c => c.alive = false);
+  triggerReveal();
+}
+
+// start
+initMic();
+</script>
+
+</body>
+</html>
